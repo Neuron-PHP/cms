@@ -577,3 +577,77 @@ if( !function_exists( 'member_header_slot' ) )
 		return ( new \Neuron\Mvc\Views\ViewLocator() )->locate( 'partials/member-header-end.php' );
 	}
 }
+
+if( !function_exists( 'user_color_scheme' ) )
+{
+	/**
+	 * The signed-in user's colour scheme preference: 'system', 'light' or
+	 * 'dark'. 'system' when nobody is signed in.
+	 */
+	function user_color_scheme(): string
+	{
+		$user = \Neuron\Patterns\Registry::getInstance()->get( 'Auth.User' );
+
+		if( $user instanceof \Neuron\Cms\Models\User )
+		{
+			return $user->getColorScheme();
+		}
+
+		return \Neuron\Cms\Enums\ColorScheme::SYSTEM->value;
+	}
+}
+
+if( !function_exists( 'color_scheme_attributes' ) )
+{
+	/**
+	 * Attributes for the <html> tag that apply the user's colour scheme.
+	 *
+	 * For 'light' or 'dark' this sets data-theme (for a site's own CSS) and
+	 * data-bs-theme (for Bootstrap 5.3). For 'system' it returns nothing:
+	 * site CSS follows prefers-color-scheme, and color_scheme_script() sets
+	 * data-bs-theme for Bootstrap.
+	 *
+	 * A site's CSS can then define dark colours once for both cases:
+	 *
+	 *   [data-theme="dark"] { ... }
+	 *   @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { ... } }
+	 *
+	 * @example
+	 * <html lang="en"<?= color_scheme_attributes() ?>>
+	 */
+	function color_scheme_attributes(): string
+	{
+		$scheme = user_color_scheme();
+
+		if( $scheme === \Neuron\Cms\Enums\ColorScheme::SYSTEM->value )
+		{
+			return '';
+		}
+
+		$value = htmlspecialchars( $scheme );
+
+		return " data-theme=\"{$value}\" data-bs-theme=\"{$value}\"";
+	}
+}
+
+if( !function_exists( 'color_scheme_script' ) )
+{
+	/**
+	 * An inline script that makes Bootstrap follow the operating system's
+	 * colour scheme when the user has chosen 'system', including when it
+	 * changes while the page is open.
+	 *
+	 * Place it in <head>, before the stylesheets, so the page never flashes
+	 * in the wrong scheme. It does nothing when color_scheme_attributes() has
+	 * already set an explicit scheme. Only needed for Bootstrap: plain CSS can
+	 * use the prefers-color-scheme media query directly.
+	 */
+	function color_scheme_script(): string
+	{
+		return '<script>(function(){var r=document.documentElement;'
+			. 'if(r.hasAttribute("data-theme"))return;'
+			. 'var m=window.matchMedia("(prefers-color-scheme: dark)");'
+			. 'var s=function(){r.setAttribute("data-bs-theme",m.matches?"dark":"light");};'
+			. 's();m.addEventListener("change",s);})();</script>';
+	}
+}

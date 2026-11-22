@@ -1,9 +1,10 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en"<?= color_scheme_attributes() ?>>
 <head>
 	<meta charset="utf-8">
 	<meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
 	<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+	<?= color_scheme_script() ?>
 	<link rel="icon" type="image/png" sizes="32x32" href="/favicon.png">
 
 	<title><?= isset( $Title ) ? $Title : 'Member Portal' ?></title>

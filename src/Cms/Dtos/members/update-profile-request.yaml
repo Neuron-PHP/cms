@@ -28,6 +28,11 @@ dto:
         params: [ 100 ]
         message: "Timezone must not exceed 100 characters"
 
+  color_scheme:
+    type: string
+    required: false
+    enum: ['system', 'light', 'dark']
+
   current_password:
     type: string
     required: false

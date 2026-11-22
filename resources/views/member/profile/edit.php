@@ -55,6 +55,18 @@
 						</div>
 
 						<div class="mb-3">
+							<label for="color_scheme" class="form-label">Appearance</label>
+							<select class="form-select" id="color_scheme" name="color_scheme">
+								<?php foreach( \Neuron\Cms\Enums\ColorScheme::cases() as $scheme ): ?>
+									<option value="<?= htmlspecialchars( $scheme->value ) ?>" <?= $User->getColorScheme() === $scheme->value ? 'selected' : '' ?>>
+										<?= htmlspecialchars( $scheme->label() ) ?>
+									</option>
+								<?php endforeach; ?>
+							</select>
+							<small class="form-text text-muted">Light, dark, or whichever your device is set to</small>
+						</div>
+
+						<div class="mb-3">
 							<label class="form-label">Role</label>
 							<input type="text" class="form-control" value="<?= htmlspecialchars( ucfirst( $User->getRole() ) ) ?>" disabled>
 						</div>
