@@ -375,4 +375,45 @@ class UpdaterTest extends TestCase
 		$this->assertSame( 'keep@example.com', $updated->getEmail() );
 		$this->assertSame( User::ROLE_EDITOR, $updated->getRole() );
 	}
+	public function testUpdatesTimezoneAndColorScheme(): void
+	{
+		$user = new User();
+		$user->setId( 4 );
+		$user->setUsername( 'prefs' );
+		$user->setEmail( 'prefs@example.com' );
+
+		$this->_mockUserRepository->method( 'findById' )->willReturn( $user );
+
+		$factory = new Factory( __DIR__ . "/../../../../../src/Cms/Dtos/users/update-user-request.yaml" );
+		$dto = $factory->create();
+		$dto->id = 4;
+		$dto->timezone = 'America/New_York';
+		$dto->color_scheme = 'dark';
+
+		$updated = $this->_updater->update( $dto );
+
+		$this->assertSame( 'America/New_York', $updated->getTimezone() );
+		$this->assertSame( 'dark', $updated->getColorScheme() );
+	}
+
+	public function testKeepsPreferencesWhenNotProvided(): void
+	{
+		$user = new User();
+		$user->setId( 5 );
+		$user->setUsername( 'prefs' );
+		$user->setEmail( 'prefs@example.com' );
+		$user->setTimezone( 'Europe/London' );
+		$user->setColorScheme( 'light' );
+
+		$this->_mockUserRepository->method( 'findById' )->willReturn( $user );
+
+		$factory = new Factory( __DIR__ . "/../../../../../src/Cms/Dtos/users/update-user-request.yaml" );
+		$dto = $factory->create();
+		$dto->id = 5;
+
+		$updated = $this->_updater->update( $dto );
+
+		$this->assertSame( 'Europe/London', $updated->getTimezone() );
+		$this->assertSame( 'light', $updated->getColorScheme() );
+	}
 }

@@ -150,4 +150,53 @@ class HelpersTest extends TestCase
 	{
 		return realpath( __DIR__ . '/../../../../resources/views' );
 	}
+	public function testColorSchemeIsSystemWhenNobodyIsSignedIn(): void
+	{
+		Registry::getInstance()->set( 'Auth.User', null );
+
+		$this->assertSame( 'system', user_color_scheme() );
+		$this->assertSame( '', color_scheme_attributes() );
+	}
+
+	public function testColorSchemeAttributesForAnExplicitChoice(): void
+	{
+		$user = new \Neuron\Cms\Models\User();
+		$user->setColorScheme( 'dark' );
+		Registry::getInstance()->set( 'Auth.User', $user );
+
+		try
+		{
+			$this->assertSame( 'dark', user_color_scheme() );
+			$this->assertSame( ' data-theme="dark" data-bs-theme="dark"', color_scheme_attributes() );
+		}
+		finally
+		{
+			Registry::getInstance()->set( 'Auth.User', null );
+		}
+	}
+
+	public function testColorSchemeAttributesAreEmptyForSystem(): void
+	{
+		$user = new \Neuron\Cms\Models\User();
+		$user->setColorScheme( 'system' );
+		Registry::getInstance()->set( 'Auth.User', $user );
+
+		try
+		{
+			$this->assertSame( '', color_scheme_attributes() );
+		}
+		finally
+		{
+			Registry::getInstance()->set( 'Auth.User', null );
+		}
+	}
+
+	public function testColorSchemeScriptDefersToAnExplicitChoice(): void
+	{
+		$script = color_scheme_script();
+
+		$this->assertStringStartsWith( '<script>', $script );
+		$this->assertStringContainsString( 'prefers-color-scheme: dark', $script );
+		$this->assertStringContainsString( 'hasAttribute("data-theme")', $script );
+	}
 }

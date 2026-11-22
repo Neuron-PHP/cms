@@ -48,6 +48,8 @@ class Updater implements IUserUpdater
 		$email = $request->email;
 		$role = $request->role;
 		$password = $request->password ?? null;
+		$timezone = $request->timezone ?? null;
+		$colorScheme = $request->color_scheme ?? null;
 
 		// Look up the user
 		$user = $this->_userRepository->findById( $id );
@@ -82,6 +84,16 @@ class Updater implements IUserUpdater
 		if( $role !== null && $role !== '' )
 		{
 			$user->setRole( $role );
+		}
+
+		if( $timezone !== null && $timezone !== '' )
+		{
+			$user->setTimezone( $timezone );
+		}
+
+		if( $colorScheme !== null && $colorScheme !== '' )
+		{
+			$user->setColorScheme( $colorScheme );
 		}
 
 		$user->setUpdatedAt( new \DateTimeImmutable() );

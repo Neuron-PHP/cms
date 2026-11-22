@@ -47,6 +47,12 @@ dto:
       max: 50
     description: User's preferred timezone
 
+  color_scheme:
+    type: string
+    required: false
+    enum: ['system', 'light', 'dark']
+    description: User's colour scheme preference
+
   email_verified:
     type: boolean
     required: false

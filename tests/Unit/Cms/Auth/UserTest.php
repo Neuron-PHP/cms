@@ -176,4 +176,37 @@ class UserTest extends TestCase
 
 		$this->assertInstanceOf(DateTimeImmutable::class, $user->getCreatedAt());
 	}
+	public function testColorSchemeDefaultsToSystem(): void
+	{
+		$this->assertSame( 'system', ( new User() )->getColorScheme() );
+	}
+
+	public function testColorSchemeAcceptsLightAndDark(): void
+	{
+		$user = new User();
+
+		$this->assertSame( 'dark', $user->setColorScheme( 'dark' )->getColorScheme() );
+		$this->assertSame( 'light', $user->setColorScheme( 'light' )->getColorScheme() );
+	}
+
+	public function testUnknownColorSchemeFallsBackToSystem(): void
+	{
+		$user = new User();
+		$user->setColorScheme( 'dark' );
+
+		$this->assertSame( 'system', $user->setColorScheme( 'neon' )->getColorScheme() );
+	}
+
+	public function testColorSchemeRoundTripsThroughArray(): void
+	{
+		$user = User::fromArray( [
+			'username' => 'testuser',
+			'email' => 'test@example.com',
+			'password_hash' => 'hash',
+			'color_scheme' => 'dark'
+		] );
+
+		$this->assertSame( 'dark', $user->getColorScheme() );
+		$this->assertSame( 'dark', $user->toArray()['color_scheme'] );
+	}
 }

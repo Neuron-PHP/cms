@@ -161,15 +161,21 @@ class Profile extends Content
 				$updateDto->password = $dto->new_password;
 			}
 
-			// Call updater with DTO
-			$this->_userUpdater->update( $updateDto );
-
-			// Update timezone separately if provided (not in user updater)
+			// Preferences go through the updater with everything else. Saving
+			// them on the session's user afterwards would write back its stale
+			// email and password hash over the change just made.
 			if( $dto->timezone )
 			{
-				$user->setTimezone( $dto->timezone );
-				$this->_repository->update( $user );
+				$updateDto->timezone = $dto->timezone;
 			}
+
+			if( $dto->color_scheme )
+			{
+				$updateDto->color_scheme = $dto->color_scheme;
+			}
+
+			// Call updater with DTO
+			$this->_userUpdater->update( $updateDto );
 
 			$this->redirect( 'member_profile', [], ['success', 'Profile updated successfully'] );
 		}

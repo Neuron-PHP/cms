@@ -3,6 +3,7 @@
 namespace Neuron\Cms\Models;
 
 use DateTimeImmutable;
+use Neuron\Cms\Enums\ColorScheme;
 use Neuron\Cms\Enums\UserRole;
 use Neuron\Cms\Enums\UserStatus;
 use Neuron\Orm\Model;
@@ -33,6 +34,7 @@ class User extends Model
 	private ?DateTimeImmutable $_updatedAt = null;
 	private ?DateTimeImmutable $_lastLoginAt = null;
 	private string $_timezone = 'UTC';
+	private string $_colorScheme = 'system';
 
 	// Relationships
 	// Nullify: When user is deleted, set author_id to NULL on posts (keep content, remove author)
@@ -422,6 +424,26 @@ class User extends Model
 	}
 
 	/**
+	 * Get user colour scheme preference: 'system', 'light' or 'dark'
+	 */
+	public function getColorScheme(): string
+	{
+		return $this->_colorScheme;
+	}
+
+	/**
+	 * Set user colour scheme preference.
+	 *
+	 * An unrecognised value falls back to 'system' rather than throwing, so a
+	 * stray value in the database never stops a page from rendering.
+	 */
+	public function setColorScheme( string $colorScheme ): self
+	{
+		$this->_colorScheme = ColorScheme::tryFrom( $colorScheme )?->value ?? ColorScheme::SYSTEM->value;
+		return $this;
+	}
+
+	/**
 	 * Convert user to array
 	 */
 	public function toArray(): array
@@ -441,7 +463,8 @@ class User extends Model
 			'created_at' => $this->_createdAt?->format( 'Y-m-d H:i:s' ),
 			'updated_at' => $this->_updatedAt?->format( 'Y-m-d H:i:s' ),
 			'last_login_at' => $this->_lastLoginAt?->format( 'Y-m-d H:i:s' ),
-			'timezone' => $this->_timezone
+			'timezone' => $this->_timezone,
+			'color_scheme' => $this->_colorScheme
 		];
 
 		// Only include id if it's set (not null) to avoid PostgreSQL NOT NULL constraint errors
@@ -504,6 +527,11 @@ class User extends Model
 		if( isset( $data['timezone'] ) && $data['timezone'] )
 		{
 			$user->setTimezone( $data['timezone'] );
+		}
+
+		if( isset( $data['color_scheme'] ) && $data['color_scheme'] )
+		{
+			$user->setColorScheme( $data['color_scheme'] );
 		}
 
 		return $user;

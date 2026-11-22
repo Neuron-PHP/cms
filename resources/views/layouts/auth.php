@@ -1,8 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en"<?= color_scheme_attributes() ?>>
 <head>
 	<meta charset="UTF-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<?= color_scheme_script() ?>
 	<title><?= htmlspecialchars($Title ?? 'Login') ?></title>
 	<meta name="description" content="<?= htmlspecialchars($Description ?? '') ?>">
 

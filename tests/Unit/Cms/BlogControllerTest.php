@@ -144,6 +144,7 @@ class BlogControllerTest extends TestCase
 				locked_until TIMESTAMP NULL,
 				last_login_at TIMESTAMP NULL,
 				timezone VARCHAR(50) DEFAULT 'UTC',
+				color_scheme VARCHAR(10) DEFAULT 'system',
 				created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
 				updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 			)

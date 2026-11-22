@@ -108,6 +108,7 @@ class Profile extends Content
 		// Password change form doesn't include email field, preventing email hijacking attacks
 		$email = $request->post( 'email', $user->getEmail() );
 		$timezone = $request->post( 'timezone',  '' );
+		$colorScheme = $request->post( 'color_scheme', '' );
 		$currentPassword = $request->post( 'current_password', '' );
 		$newPassword = $request->post( 'new_password', '' );
 		$confirmPassword = $request->post( 'confirm_password', '' );
@@ -145,6 +146,11 @@ class Profile extends Content
 			if( !empty( $timezone ) )
 			{
 				$dto->timezone = $timezone;
+			}
+
+			if( !empty( $colorScheme ) )
+			{
+				$dto->color_scheme = $colorScheme;
 			}
 
 			// Validate and update

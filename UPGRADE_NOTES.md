@@ -26,6 +26,55 @@ After running `composer update neuron-php/cms`, follow these steps:
 
 ---
 
+## Unreleased (colour scheme preference)
+
+### Required: run the migration before deploying
+
+New migration `20261122000000_add_color_scheme_to_users.php` adds
+`users.color_scheme`. **Run `db:migrate` before (or as part of) deploying this
+version.** The user model now writes `color_scheme` on every save, and that
+includes the save at login, so on a database without the column, signing in
+fails.
+
+### Added
+
+- **Appearance on the profile page.** Members and admins can choose
+  *Match my device* (`system`, the default), *Light* or *Dark* on
+  `/member/profile` and `/admin/profile`.
+- **Layout helpers** in `src/Cms/View/helpers.php`:
+  - `user_color_scheme()` returns the signed-in user's choice, or `system`.
+  - `color_scheme_attributes()` returns ` data-theme="…" data-bs-theme="…"`
+    for an explicit choice, and nothing for `system`. Put it on `<html>`.
+  - `color_scheme_script()` returns an inline script that makes Bootstrap
+    follow the operating system when the choice is `system`. Put it in
+    `<head>` before the stylesheets.
+- The CMS `admin`, `member` and `auth` layouts use them. The public `default`
+  layout does not, so public sites keep their current look.
+
+### Using it in a site with its own CSS
+
+If your site overrides these layouts, add the helpers to your copies. For
+CSS that isn't Bootstrap, define dark values for both cases:
+
+```css
+[data-theme="dark"] { /* dark variables */ }
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme="light"]) { /* same dark variables */ }
+}
+```
+
+### Fixed
+
+- **The admin profile's timezone was never saved.** The form sent it, but the
+  user updater ignored it. The updater now applies `timezone` and
+  `color_scheme` when given.
+- **Saving the member profile could undo an email change.** The timezone was
+  saved afterwards on the session's copy of the user, which still held the
+  old email. Both preferences now go through the updater with the rest of the
+  form.
+
+---
+
 ## Unreleased (auth.yaml is loaded)
 
 ### Fixed
