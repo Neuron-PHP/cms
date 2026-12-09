@@ -171,6 +171,27 @@ class ContainerTest extends TestCase
 	}
 
 	/**
+	 * The YAML container's Authentication can remember a browser: it has the
+	 * remember-me token repository and takes auth.remember from settings.
+	 * Without the repository "Remember me" was silently ignored.
+	 */
+	public function testAuthenticationCanRememberABrowser(): void
+	{
+		$this->_settings->set( 'auth', 'remember', [ 'enabled' => true, 'lifetime' => 600 ] );
+
+		$container = Container::build( $this->_settings );
+		$authentication = $container->get( \Neuron\Cms\Services\Auth\Authentication::class );
+
+		$this->assertSame( $authentication, $container->get( \Neuron\Cms\Services\Auth\IAuthenticationService::class ) );
+
+		$tokens = new \ReflectionProperty( $authentication, '_rememberTokens' );
+		$this->assertInstanceOf( \Neuron\Cms\Repositories\IRememberTokenRepository::class, $tokens->getValue( $authentication ) );
+
+		$lifetime = new \ReflectionProperty( $authentication, '_rememberLifetime' );
+		$this->assertSame( 600, $lifetime->getValue( $authentication ) );
+	}
+
+	/**
 	 * Test that member services can be resolved
 	 *
 	 * KNOWN BUG: This test currently fails due to bug in Container.php:153

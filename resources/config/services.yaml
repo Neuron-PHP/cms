@@ -221,12 +221,11 @@ services:
     constructor:
       - '@Neuron\Cms\Auth\SessionManager'
 
+  # A factory, so the remember-me token repository and the auth.remember and
+  # auth.throttle settings are applied (as in CmsServiceProvider).
   Neuron\Cms\Services\Auth\Authentication:
-    type: create
-    constructor:
-      - '@Neuron\Cms\Repositories\DatabaseUserRepository'
-      - '@Neuron\Cms\Auth\SessionManager'
-      - '@Neuron\Cms\Auth\PasswordHasher'
+    type: factory
+    factory_class: Neuron\Cms\Container\Factories\AuthenticationFactory
 
   Neuron\Cms\Services\Auth\EmailVerifier:
     type: factory
