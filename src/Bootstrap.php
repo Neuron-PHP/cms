@@ -132,6 +132,8 @@ function boot( string $configPath ) : Application
 
 		registerAdminFilter( $app, $container );
 
+		startConfiguredSession( $container );
+
 		try
 		{
 			$router = $app->getRouter();
@@ -194,6 +196,35 @@ function boot( string $configPath ) : Application
 	}
 
 	return $app;
+}
+
+/**
+ * Open the session for a web request with the configured settings
+ * (auth.session in config/auth.yaml: cookie name, lifetime, security flags).
+ *
+ * It must be the first thing to open the session: PHP fixes those settings
+ * when the session starts, and anything that starts it earlier (a CSRF
+ * token, say) would leave PHP's defaults in place: a cookie that ends when
+ * the browser closes and server-side data kept for about 24 minutes.
+ *
+ * @param IContainer $container
+ * @return void
+ */
+function startConfiguredSession( IContainer $container ): void
+{
+	if( PHP_SAPI === 'cli' || headers_sent() || session_status() === PHP_SESSION_ACTIVE )
+	{
+		return;
+	}
+
+	try
+	{
+		$container->get( \Neuron\Cms\Auth\SessionManager::class )->start();
+	}
+	catch( \Throwable $e )
+	{
+		\Neuron\Log\Log::warning( 'Session not started at boot: ' . $e->getMessage() );
+	}
 }
 
 /**

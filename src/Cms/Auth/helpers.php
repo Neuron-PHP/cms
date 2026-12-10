@@ -118,11 +118,22 @@ if( !function_exists( 'has_role' ) )
 if( !function_exists( 'csrf_token' ) )
 {
 	/**
-	 * Get the current CSRF token
+	 * Get the current CSRF token: the one already seeded, else created on
+	 * first use (neuron-php/mvc no longer seeds it while the application is
+	 * being built, so the session is not opened before it is configured).
 	 */
 	function csrf_token(): string
 	{
-		return Registry::getInstance()->get( RegistryKeys::AUTH_CSRF_TOKEN ) ?? '';
+		$token = Registry::getInstance()->get( RegistryKeys::AUTH_CSRF_TOKEN );
+
+		if( is_string( $token ) && $token !== '' )
+		{
+			return $token;
+		}
+
+		return method_exists( \Neuron\Mvc\Security\CsrfToken::class, 'current' )
+			? \Neuron\Mvc\Security\CsrfToken::current()
+			: '';
 	}
 }
 
