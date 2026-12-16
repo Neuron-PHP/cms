@@ -12,6 +12,8 @@ use Neuron\Cms\Database\ConnectionFactory;
 use Neuron\Cms\Container\Container;
 use Neuron\Cms\Features\FeatureFilter;
 use Neuron\Cms\Features\Features;
+use Neuron\Cms\Http\RequestScheme;
+use Neuron\Cms\Http\SecurityHeaders;
 use Neuron\Cms\Services\Auth\Authentication;
 use Neuron\Patterns\Container\IContainer;
 use Neuron\Patterns\Registry;
@@ -63,6 +65,10 @@ function boot( string $configPath ) : Application
 	{
 		AuthConfig::load( $appSettings, $configPath );
 	}
+
+	// Both before the session starts: its cookie is marked Secure on HTTPS
+	recognizeForwardedHttps( $appSettings );
+	sendSecurityHeaders( $appSettings );
 
 	$packageViews = dirname( __DIR__ ) . '/resources/views';
 
@@ -196,6 +202,48 @@ function boot( string $configPath ) : Application
 	}
 
 	return $app;
+}
+
+/**
+ * When a proxy handled HTTPS, say so the way PHP expects.
+ *
+ * Everything that asks whether the request is secure reads
+ * $_SERVER['HTTPS']: the session and remember-me cookies, payment return
+ * addresses and the HSTS header. Set security.trust_forwarded_proto to false
+ * on a server visitors reach directly, where nothing vouches for the header.
+ *
+ * @param SettingManager|null $settings
+ * @return void
+ */
+function recognizeForwardedHttps( ?SettingManager $settings ): void
+{
+	$trust = $settings?->get( 'security', 'trust_forwarded_proto' );
+	$trust = $trust === null || $trust === '' || filter_var( $trust, FILTER_VALIDATE_BOOLEAN );
+
+	if( RequestScheme::isHttps( $_SERVER, $trust ) )
+	{
+		$_SERVER['HTTPS'] = 'on';
+	}
+}
+
+/**
+ * Send the security headers when the site has switched them on
+ * (security.send_headers).
+ *
+ * @param SettingManager|null $settings
+ * @return void
+ */
+function sendSecurityHeaders( ?SettingManager $settings ): void
+{
+	if( PHP_SAPI === 'cli' || headers_sent() || !SecurityHeaders::isEnabled( $settings ) )
+	{
+		return;
+	}
+
+	foreach( SecurityHeaders::fromSettings( $settings, RequestScheme::isHttps( $_SERVER, false ) ) as $name => $value )
+	{
+		header( "{$name}: {$value}" );
+	}
 }
 
 /**

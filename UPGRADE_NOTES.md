@@ -26,6 +26,50 @@ After running `composer update neuron-php/cms`, follow these steps:
 
 ---
 
+## Unreleased (security headers and HTTPS behind a proxy)
+
+### Changed
+
+- **HTTPS is recognized behind a proxy.** When `X-Forwarded-Proto` says
+  `https`, boot sets `$_SERVER['HTTPS']`. On hosts such as Railway the session
+  cookie (`cookie_secure: auto`) was sent without `Secure`; it now has it. If
+  visitors reach your server directly, with no proxy, set
+  `security.trust_forwarded_proto: false`.
+
+### Added
+
+- **Security headers on every response**, including redirects and error pages:
+  Content-Security-Policy, X-Frame-Options, X-Content-Type-Options,
+  Referrer-Policy, Permissions-Policy and, over HTTPS,
+  Strict-Transport-Security. The `security-headers` route filter only covered
+  routes that named it.
+
+### Switching the headers on
+
+New installs have them on. **Existing sites send none until you add this** to
+`config/neuron.yaml`, because the policy can block a script, font or embed your
+site loads from somewhere else:
+
+```yaml
+security:
+  send_headers: true
+  csp_sources:               # only what your pages need beyond the defaults
+    script-src: https://example.com
+    form-action: https://pay.example.com
+```
+
+Open your pages with the browser console showing and add any site it reports as
+blocked. Then check:
+
+- **Being framed:** other sites can no longer show yours in a frame. To allow
+  it, set `frame_options` and add the site under `frame-ancestors`.
+- **HSTS:** browsers that visit over HTTPS refuse plain HTTP for a year. Set
+  `hsts_max_age: 0` first if the site may stop using HTTPS.
+
+If your site sends its own headers from `SecurityInitializer`, those still win.
+
+---
+
 ## Unreleased (colour scheme preference)
 
 ### Required: run the migration before deploying

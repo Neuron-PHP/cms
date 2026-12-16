@@ -57,8 +57,23 @@ theme:
 # Security Configuration
 security:
   enabled: true  # Dummy value to prevent null errors in PHP 8.4
-  # Content Security Policy (CSP)
-  # Customize this based on your application's needs
+
+  # Send security headers with every response, including redirects and errors
+  send_headers: true
+
+  # Other sites your pages load from or submit to, added to the default policy
+  # csp_sources:
+  #   script-src: https://example.com
+  #   connect-src: [ https://api.example.com, https://example.com ]
+
+  # Seconds browsers should insist on HTTPS after a visit over HTTPS (0 = never)
+  # hsts_max_age: 31536000
+
+  # A proxy in front of the site reports HTTPS in X-Forwarded-Proto. Set to
+  # false if visitors reach this server directly.
+  # trust_forwarded_proto: true
+
+  # Content Security Policy (CSP), replacing the default and csp_sources
   # content_security_policy: "default-src 'self'; script-src 'self' 'unsafe-inline';"
 
   # X-Frame-Options: Prevent clickjacking

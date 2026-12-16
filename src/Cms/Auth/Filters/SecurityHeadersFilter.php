@@ -8,7 +8,10 @@ use Neuron\Routing\RouteMap;
 /**
  * Security Headers Filter
  *
- * Adds security headers to all HTTP responses to protect against common attacks:
+ * Adds security headers to the routes that name this filter. Redirects and
+ * error pages never reach it; to cover every response, switch on
+ * security.send_headers instead (see Neuron\Cms\Http\SecurityHeaders).
+ *
  * - X-Frame-Options: Prevents clickjacking
  * - X-Content-Type-Options: Prevents MIME sniffing
  * - X-XSS-Protection: Legacy XSS protection for older browsers
