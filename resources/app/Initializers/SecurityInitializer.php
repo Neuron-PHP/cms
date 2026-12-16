@@ -72,9 +72,9 @@ class SecurityInitializer implements IRunnable
 		$securityHeadersFilter = new SecurityHeadersFilter( $config );
 		$app->getRouter()->registerFilter( 'security-headers', $securityHeadersFilter );
 
-		// Optionally register as a global post-filter if the router supports it
-		// For now, routes can use filters: ['security-headers'] to opt-in
-		// Or we can add it to common base routes
+		// The CMS sends these headers itself, on every response, when
+		// security.send_headers is on. The filter is only for adding them to
+		// chosen routes with filters: ['security-headers'].
 
 		return null;
 	}
