@@ -328,6 +328,31 @@ class AuthenticationTest extends TestCase
 		$this->assertNull($this->_authentication->user());
 	}
 
+	/**
+	 * Deleted while signed in, from another browser say. user() and logout()
+	 * used to call each other without end.
+	 */
+	public function testDeletedUserIsSignedOut(): void
+	{
+		$user = $this->createTestUser( 'testuser', 'TestPass123' );
+		$this->_authentication->login( $user );
+		$this->_userRepository->delete( $user->getId() );
+
+		$this->assertNull( $this->_authentication->user() );
+		$this->assertFalse( $this->_authentication->check() );
+	}
+
+	public function testDeletedUserCanLogOut(): void
+	{
+		$user = $this->createTestUser( 'testuser', 'TestPass123' );
+		$this->_authentication->login( $user );
+		$this->_userRepository->delete( $user->getId() );
+
+		$this->_authentication->logout();
+
+		$this->assertFalse( $this->_authentication->check() );
+	}
+
 	public function testLogout(): void
 	{
 		$user = $this->createTestUser('logouttest', 'TestPass123');

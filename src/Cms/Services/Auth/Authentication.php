@@ -270,7 +270,9 @@ class Authentication implements IAuthenticationService
 
 		if( !$user )
 		{
-			// Clear stale session if user no longer exists
+			// Clear stale session if user no longer exists. The id goes first:
+			// logout() asks for the user, and would end up back here.
+			$this->_sessionManager->remove( 'user_id' );
 			$this->logout();
 		}
 
