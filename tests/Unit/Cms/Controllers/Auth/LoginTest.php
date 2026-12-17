@@ -177,4 +177,61 @@ class LoginTest extends TestCase
 
 		$this->assertSame( '/admin/dashboard', $method->invoke( $login ) );
 	}
+
+	private function loginUrl( Login $login, ?string $redirectUrl ): string
+	{
+		return ( new \ReflectionClass( $login ) )->getMethod( 'loginUrl' )->invoke( $login, $redirectUrl );
+	}
+
+	public function testFailedLoginKeepsTheReturnAddress(): void
+	{
+		$login = $this->loginWithMemberHome( '/dashboard' );
+
+		$this->assertSame(
+			'/login?redirect=%2Foauth%2Fapprove%3Frequest%3Dabc%26x%3D1',
+			$this->loginUrl( $login, '/oauth/approve?request=abc&x=1' )
+		);
+	}
+
+	public function testFailedLoginOmitsTheDefaultReturnAddress(): void
+	{
+		$login = $this->loginWithMemberHome( '/dashboard' );
+
+		$this->assertSame( '/login', $this->loginUrl( $login, null ) );
+		$this->assertSame( '/login', $this->loginUrl( $login, '' ) );
+		$this->assertSame( '/login', $this->loginUrl( $login, '/dashboard' ) );
+	}
+
+	public function testFailedLoginDropsUnsafeReturnAddresses(): void
+	{
+		$login = $this->loginWithMemberHome( '/dashboard' );
+
+		$this->assertSame( '/login', $this->loginUrl( $login, 'https://evil.example/' ) );
+		$this->assertSame( '/login', $this->loginUrl( $login, '//evil.example' ) );
+	}
+
+	private function loginRequest( array $fields ): ?Dto
+	{
+		$request = $this->createStub( Request::class );
+		$request->method( 'post' )->willReturnCallback(
+			fn( string $name, mixed $default = null ) => $fields[ $name ] ?? $default
+		);
+
+		return ( new \ReflectionClass( $this->controller ) )->getMethod( 'loginRequest' )->invoke( $this->controller, $request );
+	}
+
+	public function testLoginRequestReturnsTheSubmittedFields(): void
+	{
+		$dto = $this->loginRequest( [ 'username' => 'scott', 'password' => 'secret' ] );
+
+		$this->assertSame( 'scott', $dto?->username );
+		$this->assertSame( 'secret', $dto?->password );
+	}
+
+	public function testLoginRequestRefusesMissingFieldsWithoutAnError(): void
+	{
+		$this->assertNull( $this->loginRequest( [] ) );
+		$this->assertNull( $this->loginRequest( [ 'username' => 'scott', 'password' => '' ] ) );
+		$this->assertNull( $this->loginRequest( [ 'username' => '', 'password' => 'secret' ] ) );
+	}
 }
