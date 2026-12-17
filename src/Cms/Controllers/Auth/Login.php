@@ -7,7 +7,9 @@ use Neuron\Cms\Controllers\Content;
 use Neuron\Cms\Enums\FlashMessageType;
 use Neuron\Cms\Services\Auth\IAuthenticationService;
 use Neuron\Core\Exceptions\NotFound;
+use Neuron\Core\Exceptions\Validation;
 use Neuron\Data\Settings\SettingManager;
+use Neuron\Dto\Dto;
 use Neuron\Mvc\IMvcApplication;
 use Neuron\Mvc\Responses\HttpResponseStatus;
 use Neuron\Mvc\Requests\Request;
@@ -90,21 +92,17 @@ class Login extends Content
 	#[Post('/login', name: 'login_post', filters: ['csrf'])]
 	public function login( Request $request ): never
 	{
-		// Create and validate DTO
-		$dto = $this->createDto( 'auth/login-request.yaml' );
-		$this->mapRequestToDto( $dto, $request );
+		$dto = $this->loginRequest( $request );
 
-		// Validate DTO
-		if( !$dto->validate() )
+		if( $dto === null
+			|| !$this->_authentication->attempt( $dto->username, $dto->password, $dto->remember ?? false ) )
 		{
-			$errors = implode( ', ', $dto->getErrors() );
-			$this->redirect( 'login', [], [FlashMessageType::ERROR->value, $errors] );
-		}
+			$redirectUrl = $request->post( 'redirect_url' );
 
-		// Attempt authentication
-		if( !$this->_authentication->attempt( $dto->username, $dto->password, $dto->remember ?? false ) )
-		{
-			$this->redirect( 'login', [], [FlashMessageType::ERROR->value, 'Invalid username or password.'] );
+			$this->redirectToUrl(
+				$this->loginUrl( is_string( $redirectUrl ) ? $redirectUrl : null ),
+				[ FlashMessageType::ERROR->value, 'Invalid username or password.' ]
+			);
 		}
 
 		// Successful login - redirect to intended URL or dashboard
@@ -132,12 +130,50 @@ class Login extends Content
 	}
 
 	/**
-	 * Validate if a redirect URL is safe to use.
-	 * Only allows relative URLs (starting with /) to prevent open redirect vulnerabilities.
+	 * The submitted login form, or null when a field fails its basic checks,
+	 * such as an empty password.
 	 *
-	 * @param string $url The URL to validate
-	 * @return bool True if the URL is safe, false otherwise
+	 * @param Request $request
+	 * @return Dto|null
 	 */
+	private function loginRequest( Request $request ): ?Dto
+	{
+		$dto = $this->createDto( 'auth/login-request.yaml' );
+
+		try
+		{
+			// Setting a field to a value it does not accept throws
+			$this->mapRequestToDto( $dto, $request );
+		}
+		catch( Validation )
+		{
+			return null;
+		}
+
+		return $dto->validate() ? $dto : null;
+	}
+
+	/**
+	 * The login page address for another attempt, keeping where the user was
+	 * headed so a mistyped password does not lose it.
+	 *
+	 * @param string|null $redirectUrl The requested return address
+	 * @return string
+	 */
+	private function loginUrl( ?string $redirectUrl ): string
+	{
+		$url = $this->urlFor( 'login', [], '/login' ) ?? '/login';
+
+		if( $redirectUrl === null
+			|| !$this->isValidRedirectUrl( $redirectUrl )
+			|| $redirectUrl === $this->defaultRedirectUrl() )
+		{
+			return $url;
+		}
+
+		return $url . '?redirect=' . urlencode( $redirectUrl );
+	}
+
 	/**
 	 * Where to send a user after login when no redirect was requested:
 	 * the configured member home (`member.home`), else the admin dashboard.
@@ -154,6 +190,13 @@ class Login extends Content
 		return $this->urlFor( 'admin_dashboard', [], '/admin/dashboard' ) ?? '/admin/dashboard';
 	}
 
+	/**
+	 * Validate if a redirect URL is safe to use.
+	 * Only allows relative URLs (starting with /) to prevent open redirect vulnerabilities.
+	 *
+	 * @param string $url The URL to validate
+	 * @return bool True if the URL is safe, false otherwise
+	 */
 	private function isValidRedirectUrl( string $url ): bool
 	{
 		// Empty URLs are not valid
