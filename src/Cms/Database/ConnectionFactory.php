@@ -20,8 +20,23 @@ use Exception;
  */
 class ConnectionFactory
 {
+	/** Seconds a shared connection may sit unused before it is checked. */
+	private const CHECK_AFTER = 30;
+
+	/** @var array<string, array{pdo: PDO, used: int}> Shared connections by configuration. */
+	private static array $_shared = [];
+
 	/**
-	 * Create a PDO connection from SettingManager
+	 * The process's connection for the database in the settings.
+	 *
+	 * Every caller with the same database configuration gets the same PDO, so
+	 * a request holds one connection however many repositories it builds;
+	 * before, each call opened another and a handful of simultaneous requests
+	 * could use up the server's connection limit. A connection left unused
+	 * for a while (a long-running worker) is checked first and replaced if the
+	 * server has closed it. An in-memory SQLite database is never shared: each
+	 * one is a database of its own. Use {@see createFromConfig()} for a
+	 * connection of your own, and {@see reset()} to drop the shared ones.
 	 *
 	 * @param SettingManager $settings
 	 * @return PDO
@@ -36,7 +51,61 @@ class ConnectionFactory
 			throw new Exception( 'Database configuration not found in settings' );
 		}
 
-		return self::createFromConfig( $config );
+		try
+		{
+			$resolved = DataConnectionFactory::normalize( $config );
+		}
+		catch( \InvalidArgumentException $e )
+		{
+			throw new Exception( $e->getMessage(), 0, $e );
+		}
+
+		if( ( $resolved['adapter'] ?? '' ) === 'sqlite' && str_contains( (string)( $resolved['name'] ?? '' ), ':memory:' ) )
+		{
+			return self::createFromConfig( $config );
+		}
+
+		ksort( $resolved );
+		$key    = hash( 'sha256', serialize( $resolved ) );
+		$shared = self::$_shared[ $key ] ?? null;
+		$now    = time();
+
+		if( $shared !== null && ( $now - $shared['used'] < self::CHECK_AFTER || self::isAlive( $shared['pdo'] ) ) )
+		{
+			self::$_shared[ $key ]['used'] = $now;
+
+			return $shared['pdo'];
+		}
+
+		$pdo = self::createFromConfig( $config );
+		self::$_shared[ $key ] = [ 'pdo' => $pdo, 'used' => $now ];
+
+		return $pdo;
+	}
+
+	/**
+	 * Forget the shared connections, so the next call opens a new one. Those
+	 * already handed out stay open for as long as something holds them.
+	 */
+	public static function reset(): void
+	{
+		self::$_shared = [];
+	}
+
+	/**
+	 * A connection in the middle of a transaction is taken as alive: checking
+	 * it could not help, and replacing it would split the transaction.
+	 */
+	private static function isAlive( PDO $pdo ): bool
+	{
+		try
+		{
+			return $pdo->inTransaction() || $pdo->query( 'SELECT 1' ) !== false;
+		}
+		catch( \PDOException )
+		{
+			return false;
+		}
 	}
 
 	/**
